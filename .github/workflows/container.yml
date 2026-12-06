@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # QEMU is needed for target-platform RUN steps in the Alpine runtime stage.
       # Both Go binaries are cross-compiled natively in the BUILDPLATFORM stage.
