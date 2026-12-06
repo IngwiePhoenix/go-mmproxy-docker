@@ -30,8 +30,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
 
-      # QEMU is needed for target-platform RUN steps in the Alpine runtime stage.
-      # Both Go binaries are cross-compiled natively in the BUILDPLATFORM stage.
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
         with:
