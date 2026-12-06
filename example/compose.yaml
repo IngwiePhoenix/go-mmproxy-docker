@@ -1,0 +1,62 @@
+services:
+  proxy:
+    image: local/go-mmproxy:test
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    network_mode: "service:backend"
+    depends_on:
+      backend:
+        condition: service_healthy
+    cap_add:
+      - NET_ADMIN
+    environment:
+      PORT_MAPPINGS: "tcp:2222:9000"
+      MM_VERBOSE: "2"
+    volumes:
+      - ./allowed-subnets.txt:/etc/go-mmproxy/allowed-subnets.txt:ro
+    restart: unless-stopped
+
+  haproxy:
+    image: haproxy:alpine
+    depends_on:
+      - proxy
+    ports:
+      - "2223:2223"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      proxy-test:
+        ipv4_address: 172.30.240.10
+
+  backend:
+    image: python:3-alpine
+    command: ["python", "-u", "/app/backend.py"]
+    volumes:
+      - ./backend.py:/app/backend.py:ro
+    networks:
+      proxy-test:
+        ipv4_address: 172.30.240.20
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c 'import socket; s=socket.create_connection(("127.0.0.1", 9000), timeout=2); s.close()'
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+  client:
+    image: python:3-alpine
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./client.py:/app/client.py:ro
+    networks:
+      - proxy-test
+
+networks:
+  proxy-test:
+    ipam:
+      config:
+        - subnet: 172.30.240.0/24
